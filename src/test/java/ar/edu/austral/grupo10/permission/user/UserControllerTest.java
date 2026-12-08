@@ -1,0 +1,31 @@
+package ar.edu.austral.grupo10.permission.user;
+
+import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import java.util.List;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.web.servlet.MockMvc;
+
+@WebMvcTest(UserController.class)
+class UserControllerTest {
+
+    @Autowired private MockMvc mvc;
+    @MockitoBean private Auth0UserClient users;
+
+    @Test
+    void devuelveLosUsuariosEncontrados() throws Exception {
+        when(users.search("rol"))
+                .thenReturn(List.of(new UserResponse("auth0|1", "con-rol@snippet.test")));
+
+        mvc.perform(get("/users").param("search", "rol"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].id").value("auth0|1"))
+                .andExpect(jsonPath("$[0].email").value("con-rol@snippet.test"));
+    }
+}

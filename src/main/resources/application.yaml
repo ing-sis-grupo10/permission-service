@@ -4,3 +4,9 @@ spring:
   jpa:
     hibernate:
       ddl-auto: update
+
+auth0:
+  management:
+    domain: ${AUTH0_DOMAIN:}
+    client-id: ${AUTH0_MGMT_CLIENT_ID:}
+    client-secret: ${AUTH0_MGMT_CLIENT_SECRET:}
