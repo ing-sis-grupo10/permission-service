@@ -1,0 +1,1 @@
+[{"method":"POST","path":"/permissions","body":{"userId":"auth0|beto","snippetId":"00000000-0000-0000-0000-00000000000a","role":"READ"}},{"method":"GET","path":"/permissions/check?userId=auth0|beto&snippetId=00000000-0000-0000-0000-00000000000a"}]
