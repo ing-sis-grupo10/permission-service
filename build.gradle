@@ -48,6 +48,11 @@ tasks.named('test') {
 	finalizedBy tasks.named('jacocoTestReport')
 }
 
+// Misma zona horaria que en los contenedores. Java en Windows usa "America/Buenos_Aires", un nombre
+// viejo que la imagen de PostgreSQL ya no reconoce: rechaza la conexión.
+tasks.withType(Test).configureEach { systemProperty 'user.timezone', 'UTC' }
+tasks.withType(JavaExec).configureEach { systemProperty 'user.timezone', 'UTC' }
+
 spotless {
 	java {
 		googleJavaFormat().aosp()

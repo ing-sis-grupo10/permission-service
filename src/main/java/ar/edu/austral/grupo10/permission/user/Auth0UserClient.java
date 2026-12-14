@@ -5,6 +5,7 @@ import java.time.Clock;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Collectors;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.ParameterizedTypeReference;
@@ -53,30 +54,45 @@ public class Auth0UserClient {
         if (clean.isEmpty()) {
             return List.of();
         }
+        return query("email:*" + clean + "*", MAX_RESULTS);
+    }
+
+    // Todos en un solo pedido: Auth0 limita cuántos se pueden hacer por segundo.
+    public List<UserResponse> findByIds(List<String> ids) {
+        String anyOfThem =
+                ids.stream()
+                        .map(id -> "\"" + id.replaceAll("[\"\\\\]", "") + "\"")
+                        .collect(Collectors.joining(" OR "));
+        return query("user_id:(" + anyOfThem + ")", ids.size());
+    }
+
+    private List<UserResponse> query(String query, int maxResults) {
         try {
-            return findByEmail(clean);
+            return callAuth0(query, maxResults);
         } catch (RestClientException e) {
             throw new ServiceUnavailableException("La búsqueda de usuarios no está disponible", e);
         }
     }
 
-    private List<UserResponse> findByEmail(String clean) {
+    private List<UserResponse> callAuth0(String query, int maxResults) {
         List<Auth0User> users =
                 rest.get()
                         .uri(
                                 uri ->
                                         uri.path("/api/v2/users")
-                                                .queryParam("q", "email:*" + clean + "*")
+                                                .queryParam("q", query)
                                                 .queryParam("search_engine", "v3")
-                                                .queryParam("fields", "user_id,email")
-                                                .queryParam("per_page", MAX_RESULTS)
+                                                .queryParam("fields", "user_id,name,email")
+                                                .queryParam("per_page", maxResults)
                                                 .build())
                         .header("Authorization", "Bearer " + token())
                         .retrieve()
                         .body(new ParameterizedTypeReference<>() {});
         return users == null
                 ? List.of()
-                : users.stream().map(u -> new UserResponse(u.userId(), u.email())).toList();
+                : users.stream()
+                        .map(u -> new UserResponse(u.userId(), u.name(), u.email()))
+                        .toList();
     }
 
     // el token de la Management API dura 24 h: lo pedimos una vez y lo reusamos
@@ -112,5 +128,5 @@ public class Auth0UserClient {
             @JsonProperty("access_token") String accessToken,
             @JsonProperty("expires_in") long expiresIn) {}
 
-    private record Auth0User(@JsonProperty("user_id") String userId, String email) {}
+    private record Auth0User(@JsonProperty("user_id") String userId, String name, String email) {}
 }
