@@ -1,6 +1,7 @@
 package ar.edu.austral.grupo10.permission.user;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.springframework.test.web.client.ExpectedCount.once;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.header;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.jsonPath;
@@ -8,6 +9,7 @@ import static org.springframework.test.web.client.match.MockRestRequestMatchers.
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.queryParam;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.requestTo;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.requestToUriTemplate;
+import static org.springframework.test.web.client.response.MockRestResponseCreators.withServerError;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess;
 
 import java.time.Clock;
@@ -89,6 +91,14 @@ class Auth0UserClientTest {
     void textoSinCaracteresValidosNoLlamaAAuth0() {
         assertThat(client.search("*()")).isEmpty();
         server.verify();
+    }
+
+    @Test
+    void siAuth0FallaElServicioNoEstaDisponible() {
+        server.expect(requestTo(TOKEN_URL)).andRespond(withServerError());
+
+        assertThatThrownBy(() -> client.search("rol"))
+                .isInstanceOf(ServiceUnavailableException.class);
     }
 
     private static final class MutableClock extends Clock {

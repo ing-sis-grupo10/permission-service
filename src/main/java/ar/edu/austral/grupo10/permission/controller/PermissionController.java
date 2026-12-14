@@ -5,6 +5,7 @@ import ar.edu.austral.grupo10.permission.dto.PermissionResponse;
 import ar.edu.austral.grupo10.permission.model.Role;
 import ar.edu.austral.grupo10.permission.service.PermissionService;
 import ar.edu.austral.grupo10.permission.service.Relation;
+import jakarta.validation.Valid;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -32,7 +33,7 @@ public class PermissionController {
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    public PermissionResponse create(@RequestBody PermissionRequest request) {
+    public PermissionResponse create(@Valid @RequestBody PermissionRequest request) {
         return PermissionResponse.from(
                 service.grant(request.snippetId(), request.userId(), request.role()));
     }

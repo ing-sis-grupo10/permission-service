@@ -10,6 +10,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
+import org.springframework.web.client.RestClientException;
 
 @Component
 public class Auth0UserClient {
@@ -52,6 +53,14 @@ public class Auth0UserClient {
         if (clean.isEmpty()) {
             return List.of();
         }
+        try {
+            return findByEmail(clean);
+        } catch (RestClientException e) {
+            throw new ServiceUnavailableException("La búsqueda de usuarios no está disponible", e);
+        }
+    }
+
+    private List<UserResponse> findByEmail(String clean) {
         List<Auth0User> users =
                 rest.get()
                         .uri(
@@ -90,7 +99,7 @@ public class Auth0UserClient {
                             .retrieve()
                             .body(TokenResponse.class);
             if (response == null) {
-                throw new IllegalStateException("Auth0 no devolvió token");
+                throw new RestClientException("Auth0 no devolvió token");
             }
             token = response.accessToken();
             // un minuto de margen para no usar un token a punto de vencer
