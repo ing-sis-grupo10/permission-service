@@ -17,6 +17,7 @@ El contrato está en `snippet-searcher-infra/docs/contracts.md`.
 | GET | `/permissions/snippets?userId=&relation=` | Snippets accesibles (`OWNED`, `SHARED`, `ALL`) |
 | DELETE | `/permissions/snippets/{snippetId}` | Borra los permisos de un snippet |
 | GET | `/users?search=` | Busca usuarios por email |
+| GET | `/users?ids=a,b` | Los datos de esos usuarios; se recuerdan una hora en memoria |
 
 Los errores tienen el formato `{ "message": "..." }`: `400` si el pedido está mal armado, `503` si Auth0 no
 responde y `500` si la falla es nuestra.

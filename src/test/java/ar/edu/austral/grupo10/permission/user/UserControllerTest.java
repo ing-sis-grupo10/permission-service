@@ -17,16 +17,28 @@ class UserControllerTest {
 
     @Autowired private MockMvc mvc;
     @MockitoBean private Auth0UserClient users;
+    @MockitoBean private UserDirectory directory;
 
     @Test
     void devuelveLosUsuariosEncontrados() throws Exception {
         when(users.search("rol"))
-                .thenReturn(List.of(new UserResponse("auth0|1", "con-rol@snippet.test")));
+                .thenReturn(List.of(new UserResponse("auth0|1", "Rol", "con-rol@snippet.test")));
 
         mvc.perform(get("/users").param("search", "rol"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].id").value("auth0|1"))
                 .andExpect(jsonPath("$[0].email").value("con-rol@snippet.test"));
+    }
+
+    @Test
+    void devuelveLosUsuariosPorId() throws Exception {
+        when(directory.find(List.of("auth0|1", "auth0|2")))
+                .thenReturn(List.of(new UserResponse("auth0|1", "Rol", "con-rol@snippet.test")));
+
+        mvc.perform(get("/users").param("ids", "auth0|1,auth0|2"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].name").value("Rol"));
     }
 
     @Test

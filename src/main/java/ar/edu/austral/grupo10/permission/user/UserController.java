@@ -11,12 +11,20 @@ import org.springframework.web.bind.annotation.RestController;
 public class UserController {
 
     private final Auth0UserClient users;
+    private final UserDirectory directory;
 
-    public UserController(Auth0UserClient users) {
+    public UserController(Auth0UserClient users, UserDirectory directory) {
         this.users = users;
+        this.directory = directory;
     }
 
-    @GetMapping
+    // Ej.: GET /users?ids=auth0|1,auth0|2
+    @GetMapping(params = "ids")
+    public List<UserResponse> find(@RequestParam List<String> ids) {
+        return directory.find(ids);
+    }
+
+    @GetMapping(params = "search")
     public List<UserResponse> search(@RequestParam String search) {
         return users.search(search);
     }

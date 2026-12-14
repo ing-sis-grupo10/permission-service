@@ -3,6 +3,7 @@ package ar.edu.austral.grupo10.permission.user;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.springframework.test.web.client.ExpectedCount.once;
+import static org.springframework.test.web.client.ExpectedCount.times;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.header;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.jsonPath;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.method;
@@ -12,10 +13,9 @@ import static org.springframework.test.web.client.match.MockRestRequestMatchers.
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withServerError;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess;
 
-import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
-import java.time.ZoneOffset;
+import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpMethod;
@@ -29,7 +29,7 @@ class Auth0UserClientTest {
     private static final String TOKEN_JSON =
             "{\"access_token\":\"abc\",\"expires_in\":86400,\"token_type\":\"Bearer\"}";
     private static final String USERS_JSON =
-            "[{\"user_id\":\"auth0|1\",\"email\":\"con-rol@snippet.test\"}]";
+            "[{\"user_id\":\"auth0|1\",\"name\":\"Rol\",\"email\":\"con-rol@snippet.test\"}]";
 
     private MockRestServiceServer server;
     private MutableClock clock;
@@ -55,7 +55,7 @@ class Auth0UserClientTest {
         server.expect(
                         once(),
                         requestToUriTemplate(
-                                "https://tenant.test/api/v2/users?q={q}&search_engine=v3&fields=user_id,email&per_page=10",
+                                "https://tenant.test/api/v2/users?q={q}&search_engine=v3&fields=user_id,name,email&per_page=10",
                                 "email:*rol*"))
                 .andExpect(header("Authorization", "Bearer abc"))
                 .andExpect(queryParam("q", "email:*rol*"))
@@ -69,8 +69,24 @@ class Auth0UserClientTest {
         expectSearch();
 
         assertThat(client.search("rol"))
-                .containsExactly(new UserResponse("auth0|1", "con-rol@snippet.test"));
+                .containsExactly(new UserResponse("auth0|1", "Rol", "con-rol@snippet.test"));
         assertThat(client.search("r(o)l*")).hasSize(1);
+        server.verify();
+    }
+
+    @Test
+    void buscaVariosPorIdEnUnSoloPedido() {
+        expectToken();
+        server.expect(
+                        once(),
+                        requestToUriTemplate(
+                                "https://tenant.test/api/v2/users?q={q}&search_engine=v3&fields=user_id,name,email&per_page=2",
+                                "user_id:(\"auth0|1\" OR \"auth0|2\")"))
+                .andRespond(withSuccess(USERS_JSON, MediaType.APPLICATION_JSON));
+
+        // Las comillas se sacan: no puede cambiar la consulta.
+        assertThat(client.findByIds(List.of("auth0|1", "auth0|\"2")))
+                .containsExactly(new UserResponse("auth0|1", "Rol", "con-rol@snippet.test"));
         server.verify();
     }
 
@@ -95,36 +111,11 @@ class Auth0UserClientTest {
 
     @Test
     void siAuth0FallaElServicioNoEstaDisponible() {
-        server.expect(requestTo(TOKEN_URL)).andRespond(withServerError());
+        server.expect(times(2), requestTo(TOKEN_URL)).andRespond(withServerError());
 
         assertThatThrownBy(() -> client.search("rol"))
                 .isInstanceOf(ServiceUnavailableException.class);
-    }
-
-    private static final class MutableClock extends Clock {
-        private Instant now;
-
-        MutableClock(Instant now) {
-            this.now = now;
-        }
-
-        void advance(Duration d) {
-            now = now.plus(d);
-        }
-
-        @Override
-        public Instant instant() {
-            return now;
-        }
-
-        @Override
-        public java.time.ZoneId getZone() {
-            return ZoneOffset.UTC;
-        }
-
-        @Override
-        public Clock withZone(java.time.ZoneId zone) {
-            return this;
-        }
+        assertThatThrownBy(() -> client.findByIds(List.of("auth0|1")))
+                .isInstanceOf(ServiceUnavailableException.class);
     }
 }
