@@ -6,6 +6,7 @@ import ar.edu.austral.grupo10.permission.repository.PermissionRepository;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -19,11 +20,21 @@ public class PermissionService {
     }
 
     // Si el usuario ya tiene un permiso sobre el snippet, se devuelve ese y no se crea otro.
-    @Transactional
+    // Sin @Transactional a propósito: cada consulta usa la suya, así después de un guardado que
+    // falla se puede volver a leer.
     public Permission grant(UUID snippetId, String userId, Role role) {
         return repository
                 .findBySnippetIdAndUserId(snippetId, userId)
-                .orElseGet(() -> repository.save(new Permission(snippetId, userId, role)));
+                .orElseGet(() -> create(snippetId, userId, role));
+    }
+
+    private Permission create(UUID snippetId, String userId, Role role) {
+        try {
+            return repository.save(new Permission(snippetId, userId, role));
+        } catch (DataIntegrityViolationException e) {
+            // Otro pedido igual lo creó entre la búsqueda y el guardado.
+            return repository.findBySnippetIdAndUserId(snippetId, userId).orElseThrow(() -> e);
+        }
     }
 
     public Optional<Role> roleOf(UUID snippetId, String userId) {

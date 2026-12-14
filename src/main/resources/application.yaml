@@ -4,7 +4,16 @@ spring:
   jpa:
     hibernate:
       ddl-auto: update
-
+  # Para las llamadas a Auth0: si se cuelga, no se lo espera para siempre.
+  # Tiene que sumar menos que los 10 s que espera snippet-service.
+  http:
+    clients:
+      connect-timeout: 2s
+      read-timeout: 3s
+  # Los mensajes de validación, siempre en español.
+  web:
+    locale: es
+    locale-resolver: fixed
 auth0:
   management:
     domain: ${AUTH0_DOMAIN:}

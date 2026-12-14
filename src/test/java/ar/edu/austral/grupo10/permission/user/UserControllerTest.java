@@ -28,4 +28,27 @@ class UserControllerTest {
                 .andExpect(jsonPath("$[0].id").value("auth0|1"))
                 .andExpect(jsonPath("$[0].email").value("con-rol@snippet.test"));
     }
+
+    @Test
+    void siAuth0NoEstaDisponibleResponde503() throws Exception {
+        when(users.search("rol"))
+                .thenThrow(
+                        new ServiceUnavailableException(
+                                "La búsqueda de usuarios no está disponible",
+                                new IllegalStateException()));
+
+        mvc.perform(get("/users").param("search", "rol"))
+                .andExpect(status().isServiceUnavailable())
+                .andExpect(
+                        jsonPath("$.message").value("La búsqueda de usuarios no está disponible"));
+    }
+
+    @Test
+    void unErrorNuestroNoMuestraDetalles() throws Exception {
+        when(users.search("rol")).thenThrow(new IllegalArgumentException("detalle interno"));
+
+        mvc.perform(get("/users").param("search", "rol"))
+                .andExpect(status().isInternalServerError())
+                .andExpect(jsonPath("$.message").value("Error interno"));
+    }
 }
