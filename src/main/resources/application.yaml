@@ -1,3 +1,24 @@
 spring:
   application:
     name: permission-service
+  jpa:
+    # Las tablas las crea Flyway (db/migration). Hibernate solo controla que coincidan con las entidades.
+    hibernate:
+      ddl-auto: validate
+    # Prendido, cada pedido retiene una conexión a la base hasta terminar de responder.
+    open-in-view: false
+  # Para las llamadas a Auth0: si se cuelga, no se lo espera para siempre.
+  # Tiene que sumar menos que los 10 s que espera snippet-service.
+  http:
+    clients:
+      connect-timeout: 2s
+      read-timeout: 3s
+  # Los mensajes de validación, siempre en español.
+  web:
+    locale: es
+    locale-resolver: fixed
+auth0:
+  management:
+    domain: ${AUTH0_DOMAIN:}
+    client-id: ${AUTH0_MGMT_CLIENT_ID:}
+    client-secret: ${AUTH0_MGMT_CLIENT_SECRET:}
